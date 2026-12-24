@@ -1,0 +1,49 @@
+# Christbaum (Wohnzimmer): zwei Hue Festavia Gradient (929003535301)
+#
+# Z2M-Gruppe "Wohnzimmer Christbaum" (id 1) = Kette 1 + Kette 2, in HA
+# light.wohnzimmer_christbaum. Die Einzelketten sind in HA versteckt (hidden),
+# deshalb laesst die HomeKit-Bridge "Lights" (ganze Domain light) sie weg.
+#
+# HomeKit kennt bei Lampen keine Effekte/Farbverlaeufe. Dafuer der Helfer
+# input_select.wohnzimmer_christbaum_effekt in der Bridge "ButtonSwitch":
+# erscheint in Home als ein Geraet mit einem Schalter je Option.
+#
+# Hue-Effekte setzen die Helligkeit auf 100 %, darum wird sie danach wieder
+# auf den vorherigen Wert gestellt. Neue Option: hier in "befehle" ergaenzen
+# und im Helfer (Settings > Devices & services > Helpers) gleich benennen.
+
+- id: wohnzimmer_christbaum_effekt
+  alias: "Christbaum: Effekt anwenden"
+  mode: restart
+  triggers:
+    - trigger: state
+      entity_id: input_select.wohnzimmer_christbaum_effekt
+      not_from: [unavailable, unknown]
+      not_to: [unavailable, unknown]
+  variables:
+    effekt: "{{ trigger.to_state.state }}"
+    helligkeit: "{{ state_attr('light.wohnzimmer_christbaum', 'brightness') | int(254) }}"
+    befehle:
+      Warmweiß: { color_temp: 400 }
+      Christbaum bunt: { gradient_scene: under_the_tree }
+      Goldener Stern: { gradient_scene: golden_star }
+      Stille Nacht: { gradient_scene: silent_night }
+      Festlich: { gradient_scene: festive_fun }
+      Kristall: { gradient_scene: crystalline }
+      Funkeln: { effect: sparkle }
+      Glitzern: { effect: glisten }
+      Kerzen: { effect: candle }
+      Kaminfeuer: { effect: fireplace }
+      Farbwechsel: { effect: colorloop }
+  conditions:
+    - "{{ effekt in befehle }}"
+  actions:
+    - action: mqtt.publish
+      data:
+        topic: "zigbee2mqtt/Wohnzimmer Christbaum/set"
+        payload: "{{ dict(befehle[effekt], state='ON') | to_json }}"
+    - delay: { milliseconds: 1200 }
+    - action: mqtt.publish
+      data:
+        topic: "zigbee2mqtt/Wohnzimmer Christbaum/set"
+        payload: "{{ {'brightness': helligkeit} | to_json }}"
